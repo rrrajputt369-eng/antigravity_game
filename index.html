@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OCTOPUS</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0a0e1a;--bg2:#111827;--glass:rgba(255,255,255,0.04);--border:rgba(255,255,255,0.08);
+  --txt:#e5e7eb;--txt2:#9ca3af;--muted:#6b7280;
+  --red:#ef4444;--blue:#3b82f6;--green:#22c55e;--yellow:#eab308;
+  --cell:80px;--gap:2px;--rad:10px;
+}
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap');
+body{font-family:'Outfit',sans-serif;background:var(--bg);color:var(--txt);min-height:100vh;
+  background-image:radial-gradient(ellipse 80% 50% at 50% -20%,rgba(59,130,246,.12),transparent),
+  radial-gradient(ellipse 60% 40% at 80% 100%,rgba(239,68,68,.08),transparent)}
+.app{max-width:1400px;margin:0 auto;padding:12px 20px}
+header{display:flex;justify-content:space-between;align-items:center;padding:10px 0}
+.brand{text-align:left}
+h1{font-size:1.6rem;font-weight:800;letter-spacing:3px;margin:0;
+  background:linear-gradient(135deg,var(--red),var(--blue),var(--green),var(--yellow));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.sub{color:var(--muted);font-size:.65rem;letter-spacing:2px;text-transform:uppercase}
+.coins-header{flex:1;display:flex;justify-content:center;margin-right:120px;gap:20px} /* Offset for balance */
+.cres{font-family:'JetBrains Mono',monospace;font-size:1.1rem;color:var(--txt2);min-width:140px}
+.layout{display:grid;grid-template-columns:280px 1fr 280px;gap:16px;margin-top:20px;align-items:start}
+.panel{background:var(--glass);border:1px solid var(--border);border-radius:var(--rad);
+  backdrop-filter:blur(16px);padding:14px}
+.ptitle{font-size:.7rem;font-weight:600;text-transform:uppercase;letter-spacing:2px;color:var(--muted);margin-bottom:10px}
+.center{display:flex;flex-direction:column;align-items:center;gap:10px}
+
+/* Coins */
+.coins{display:flex;align-items:center;gap:14px;padding:10px 20px;background:var(--glass);
+  border:1px solid var(--border);border-radius:var(--rad)}
+.coin{width:88px;height:88px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-family:'JetBrains Mono',monospace;font-size:2.2rem;font-weight:700;
+  border:3px solid var(--border);background:var(--bg2);color:var(--muted);transition:.3s}
+.coin.v1{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#0a0e1a;border-color:#fbbf24;
+  box-shadow:0 0 10px rgba(251,191,36,.4)}
+.coin.v0{background:var(--bg2);color:var(--txt2);border-color:rgba(255,255,255,.15)}
+.coin.flip{animation:cf .5s}
+@keyframes cf{0%{transform:rotateY(0) scale(1)}50%{transform:rotateY(180deg) scale(1.15)}100%{transform:rotateY(360deg) scale(1)}}
+.fbtn{padding:8px 20px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;
+  border-radius:6px;font-family:inherit;font-size:.85rem;font-weight:600;cursor:pointer;transition:.2s}
+.fbtn:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgba(99,102,241,.4)}
+.fbtn:disabled{opacity:.35;cursor:not-allowed;transform:none;box-shadow:none}
+
+
+/* Board Container & Wood Frame */
+.bwrap{
+  padding:8px;
+  background:#3b2413; /* Dark wood color */
+  border:4px solid #1a1008; /* Outer very dark edge */
+  border-radius:6px;
+  box-shadow:inset 0 0 10px rgba(0,0,0,0.8), 0 8px 16px rgba(0,0,0,0.5);
+  position:relative;
+}
+/* Inner thin border around the grid */
+.bwrap::after{
+  content:"";position:absolute;inset:4px;
+  border:2px solid #5c3a21;border-radius:2px;pointer-events:none;
+}
+
+.board{
+  display:grid;grid-template-columns:repeat(8,var(--cell));grid-template-rows:repeat(8,var(--cell));
+  gap:0; /* No gap, cell borders handle separation */
+  background:#262626; /* Dark background */
+  position:relative;
+}
+
+/* Base Cells */
+.cell{
+  width:var(--cell);height:var(--cell);
+  display:flex;align-items:center;justify-content:center;
+  position:relative;cursor:default;transition:.2s;
+  background:#333; /* Dark charcoal base */
+  border-right:1px solid #111;
+  border-bottom:1px solid #111;
+  border-top:1px solid #444;
+  border-left:1px solid #444;
+  font-size:.5rem;color:rgba(255,255,255,.12);
+  /* Inset highlight effect */
+  box-shadow:inset 0 0 15px rgba(0,0,0,0.5);
+}
+.cell .co{position:absolute;top:1px;left:2px;font-size:.45rem;color:transparent;pointer-events:none} /* Hidden coords for cleaner look */
+
+/* Level Borders (Orange, Cyan, Purple) */
+/* Level 0 -> 1 border (Orange) */
+.cell[data-r="1"][data-c="1"],.cell[data-r="1"][data-c="2"],.cell[data-r="1"][data-c="3"],.cell[data-r="1"][data-c="4"],.cell[data-r="1"][data-c="5"],.cell[data-r="1"][data-c="6"]{border-top:2px solid #f97316;border-top-color:#f97316!important}
+.cell[data-r="6"][data-c="1"],.cell[data-r="6"][data-c="2"],.cell[data-r="6"][data-c="3"],.cell[data-r="6"][data-c="4"],.cell[data-r="6"][data-c="5"],.cell[data-r="6"][data-c="6"]{border-bottom:2px solid #f97316;border-bottom-color:#f97316!important}
+.cell[data-r="1"][data-c="1"],.cell[data-r="2"][data-c="1"],.cell[data-r="3"][data-c="1"],.cell[data-r="4"][data-c="1"],.cell[data-r="5"][data-c="1"],.cell[data-r="6"][data-c="1"]{border-left:2px solid #f97316;border-left-color:#f97316!important}
+.cell[data-r="1"][data-c="6"],.cell[data-r="2"][data-c="6"],.cell[data-r="3"][data-c="6"],.cell[data-r="4"][data-c="6"],.cell[data-r="5"][data-c="6"],.cell[data-r="6"][data-c="6"]{border-right:2px solid #f97316;border-right-color:#f97316!important}
+
+/* Level 1 -> 2 border (Cyan) */
+.cell[data-r="2"][data-c="2"],.cell[data-r="2"][data-c="3"],.cell[data-r="2"][data-c="4"],.cell[data-r="2"][data-c="5"]{border-top:2px solid #06b6d4;border-top-color:#06b6d4!important}
+.cell[data-r="5"][data-c="2"],.cell[data-r="5"][data-c="3"],.cell[data-r="5"][data-c="4"],.cell[data-r="5"][data-c="5"]{border-bottom:2px solid #06b6d4;border-bottom-color:#06b6d4!important}
+.cell[data-r="2"][data-c="2"],.cell[data-r="3"][data-c="2"],.cell[data-r="4"][data-c="2"],.cell[data-r="5"][data-c="2"]{border-left:2px solid #06b6d4;border-left-color:#06b6d4!important}
+.cell[data-r="2"][data-c="5"],.cell[data-r="3"][data-c="5"],.cell[data-r="4"][data-c="5"],.cell[data-r="5"][data-c="5"]{border-right:2px solid #06b6d4;border-right-color:#06b6d4!important}
+
+/* Level 2 -> Final border (Purple) */
+.cell[data-r="3"][data-c="3"],.cell[data-r="3"][data-c="4"]{border-top:2px solid #a855f7;border-top-color:#a855f7!important}
+.cell[data-r="4"][data-c="3"],.cell[data-r="4"][data-c="4"]{border-bottom:2px solid #a855f7;border-bottom-color:#a855f7!important}
+.cell[data-r="3"][data-c="3"],.cell[data-r="4"][data-c="3"]{border-left:2px solid #a855f7;border-left-color:#a855f7!important}
+.cell[data-r="3"][data-c="4"],.cell[data-r="4"][data-c="4"]{border-right:2px solid #a855f7;border-right-color:#a855f7!important}
+
+
+/* Icons & Backgrounds */
+.cell svg{width:36px;height:36px;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:0.9;position:absolute;z-index:2;}
+.cell.icon-bg{box-shadow:inset 0 0 30px var(--glow-color)!important; background:var(--bg-color);}
+
+/* Path Markers (Small purple outlined circles) */
+.cell.path-marker::before{
+  content:"";
+  width:14px;height:14px;border-radius:50%;
+  border:1px solid #8b5cf6;
+  position:absolute;opacity:0.6;
+}
+
+/* Zone Specifics */
+/* Kill Zone (Lightning in bottom right, dark red background fade) */
+.cell.kz{--bg-color:radial-gradient(circle at top left, #333 40%, #500 100%); --glow-color:rgba(239,68,68,0.3);}
+.cell.kz svg{stroke:#ef4444; width:22px;height:22px; bottom:4px; right:4px; filter:drop-shadow(0 0 4px #ef4444);}
+
+/* Orange Revival (Sparkle icon) */
+.cell.ro{--bg-color:#9a3412; --glow-color:#f97316;}
+.cell.ro svg{stroke:#facc15; filter:drop-shadow(0 0 6px #facc15);}
+.cell.ro::before{display:none;} /* No path marker */
+
+/* Color Specific Revival (Sparkle icon + faint background tint) */
+.cell.cr-red{--bg-color:rgba(239,68,68,0.25); --glow-color:rgba(239,68,68,0.5);}
+.cell.cr-red svg{stroke:#fca5a5; filter:drop-shadow(0 0 6px #ef4444);}
+
+.cell.cr-blue{--bg-color:rgba(59,130,246,0.25); --glow-color:rgba(59,130,246,0.5);}
+.cell.cr-blue svg{stroke:#93c5fd; filter:drop-shadow(0 0 6px #3b82f6);}
+
+.cell.cr-green{--bg-color:rgba(34,197,94,0.25); --glow-color:rgba(34,197,94,0.5);}
+.cell.cr-green svg{stroke:#86efac; filter:drop-shadow(0 0 6px #22c55e);}
+
+.cell.cr-yellow{--bg-color:rgba(234,179,8,0.25); --glow-color:rgba(234,179,8,0.5);}
+.cell.cr-yellow svg{stroke:#fef08a; filter:drop-shadow(0 0 6px #eab308);}
+
+/* Win Assembly (solid bright background + Crown icon) */
+.cell.wred{background:#ef4444; box-shadow:0 0 15px rgba(239,68,68,0.6) inset, 0 0 20px rgba(239,68,68,0.4)!important;}
+.cell.wred svg{stroke:#fff; filter:drop-shadow(0 0 6px #fff);}
+
+.cell.wblue{background:#3b82f6; box-shadow:0 0 15px rgba(59,130,246,0.6) inset, 0 0 20px rgba(59,130,246,0.4)!important;}
+.cell.wblue svg{stroke:#fff; filter:drop-shadow(0 0 6px #fff);}
+
+.cell.wgreen{background:#22c55e; box-shadow:0 0 15px rgba(34,197,94,0.6) inset, 0 0 20px rgba(34,197,94,0.4)!important;}
+.cell.wgreen svg{stroke:#fff; filter:drop-shadow(0 0 6px #fff);}
+
+.cell.wyellow{background:#eab308; box-shadow:0 0 15px rgba(234,179,8,0.6) inset, 0 0 20px rgba(234,179,8,0.4)!important;}
+.cell.wyellow svg{stroke:#fff; filter:drop-shadow(0 0 6px #fff);}
+
+/* Houses (Shield icon in extreme corners, blue background. Other home cells dark) */
+.cell.house-corner{background:#0052cc; box-shadow:inset 0 0 20px rgba(0,0,255,0.4);}
+.cell.house-corner svg{stroke:#fbbf24; filter:drop-shadow(0 0 6px #fbbf24);}
+
+.cell.vt{cursor:pointer;animation:pu 1.2s infinite;border-color:#86efac!important;z-index:10;}
+@keyframes pu{0%,100%{box-shadow:inset 0 0 15px rgba(134,239,172,.4),0 0 10px rgba(134,239,172,.3)}50%{box-shadow:inset 0 0 30px rgba(134,239,172,.7),0 0 20px rgba(134,239,172,.6)}}
+.cell.sp{box-shadow:inset 0 0 25px rgba(255,255,255,.5);border-color:#fff!important;z-index:10;}
+
+.active-house{box-shadow:0 0 25px rgba(255,255,255,.8),inset 0 0 25px rgba(255,255,255,.6)!important;border-color:#fff!important;z-index:20;animation:ahous 1.2s infinite alternate;}
+@keyframes ahous{from{filter:brightness(1);}to{filter:brightness(1.5);}}
+
+/* Pawns */
+.pw{width:46px;height:46px;border-radius:0;border:none;background:transparent;position:absolute;z-index:5;
+  cursor:pointer;transition:.3s cubic-bezier(.4,0,.2,1);box-shadow:none;
+  display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:900;
+  color:#fff;text-shadow:0 1px 3px #000, 0 0 5px rgba(0,0,0,0.8);font-family:'Outfit',sans-serif}
+.pw svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.6));z-index:-1;}
+.pw.pr svg{fill:var(--red);} .pw.pb svg{fill:var(--blue);} 
+.pw.pg svg{fill:none;stroke:var(--green);stroke-width:2.5;stroke-linecap:round;} .pw.py svg{fill:var(--yellow);}
+.pw.sel{transform:scale(1.3);z-index:10}
+.pw.can{cursor:pointer;animation:pb .7s infinite alternate}
+@keyframes pb{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.pw.ghost{opacity:.4;cursor:default}
+.pw-num{position:relative;z-index:2;}
+.pw[data-s="0"]{top:4px;left:4px}.pw[data-s="1"]{top:4px;right:4px;left:auto}
+.pw[data-s="2"]{bottom:4px;top:auto;left:4px}.pw[data-s="3"]{bottom:4px;top:auto;right:4px;left:auto}
+
+/* Player cards */
+.pc{padding:8px 10px;border-radius:6px;margin-bottom:6px;border:1px solid transparent;transition:.3s;background:var(--glass)}
+.pc.act{border-color:var(--pc);box-shadow:0 0 14px var(--pg)}
+.pc.elim{opacity:.3;filter:grayscale(1)}
+.pch{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.pd{width:9px;height:9px;border-radius:50%;background:var(--pc);box-shadow:0 0 5px var(--pg)}
+.pn{font-weight:600;font-size:.82rem}
+.pps{display:flex;gap:3px;flex-wrap:wrap}
+.ps{font-size:.6rem;font-family:'JetBrains Mono',monospace;padding:1px 5px;border-radius:3px;background:rgba(255,255,255,.06);color:var(--txt2)}
+.ps.al{color:var(--green)}.ps.de{color:var(--red);opacity:.6}.ps.lo{color:var(--muted);opacity:.4}.ps.wo{color:var(--yellow)}
+
+/* Log */
+.logc{max-height:300px;overflow-y:auto;font-size:.73rem;color:var(--txt2);line-height:1.5}
+.logc::-webkit-scrollbar{width:3px}.logc::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+.le{padding:3px 0;border-bottom:1px solid rgba(255,255,255,.03);animation:lf .3s}
+@keyframes lf{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:translateY(0)}}
+
+/* Legend */
+.leg{font-size:.72rem}.li{display:flex;align-items:center;gap:7px;margin-bottom:5px;color:var(--txt2)}
+.ls{width:12px;height:12px;border-radius:3px;flex-shrink:0}
+.ls.lk{background:#dc2626}.ls.lo{background:#f97316}
+.ls.lc{background:linear-gradient(135deg,var(--red),var(--blue),var(--green),var(--yellow))}
+.ls.lw{background:#fbbf24}.ls.lsf{background:#06b6d4}
+
+/* Status bar */
+.sbar{display:flex;align-items:center;gap:10px;padding:6px 14px;background:var(--glass);
+  border:1px solid var(--border);border-radius:6px;min-height:36px}
+.tinf{font-size:.8rem;color:var(--txt2)}
+.abtn{padding:5px 14px;background:rgba(255,255,255,.08);color:var(--txt);border:1px solid var(--border);
+  border-radius:6px;font-family:inherit;font-size:.75rem;cursor:pointer;transition:.2s}
+.abtn:hover{background:rgba(255,255,255,.14)}
+
+/* Modal */
+.mov{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);display:none;
+  align-items:center;justify-content:center;z-index:100}
+.mov.sh{display:flex}
+.moc{background:var(--bg2);border:1px solid var(--border);border-radius:var(--rad);padding:28px 36px;
+  text-align:center;max-width:380px;animation:mi .3s}
+@keyframes mi{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+.moc h2{font-size:1.3rem;margin-bottom:10px}
+.moc p{color:var(--txt2);margin-bottom:16px;line-height:1.5}
+.mbtn{padding:7px 24px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;border:none;
+  border-radius:6px;font-family:inherit;font-weight:600;cursor:pointer;transition:.2s}
+.mbtn:hover{transform:translateY(-1px);box-shadow:0 4px 10px rgba(99,102,241,.4)}
+
+.psec+.psec{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
+
+/* Celebrations */
+.firework {
+  position: fixed; width: 6px; height: 6px; border-radius: 50%;
+  pointer-events: none; z-index: 999; animation: explode 1s ease-out forwards;
+}
+@keyframes explode {
+  0% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(30); opacity: 0; }
+}
+
+.central-coins{display:flex;justify-content:center;align-items:center;gap:12px;margin-bottom:12px}
+.corner-fbtn {
+  position: absolute; padding: 12px 20px; font-size: 1rem; background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: #fff; border: none; border-radius: 6px; font-weight: 800; cursor: pointer;
+  z-index: 100; box-shadow: 0 4px 10px rgba(0,0,0,0.5); transition: .2s; display: none;
+}
+.corner-fbtn:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(99,102,241,.6); }
+.corner-fbtn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+.corner-fbtn.act { display: block; }
+#cfbtn-0 { bottom: 10px; left: -100px; }
+#cfbtn-1 { bottom: 10px; right: -100px; }
+#cfbtn-2 { top: 10px; right: -100px; }
+#cfbtn-3 { top: 10px; left: -100px; }
+
+@media(max-width:1100px){.layout{grid-template-columns:1fr}:root{--cell:60px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand">
+    <h1>🐙 OCTOPUS 🐙</h1>
+    <p class="sub">Strategic Board Game</p>
+  </div>
+  <div class="coins-header" id="coinarea">
+     <div class="coin" id="c0">?</div><div class="coin" id="c1">?</div><div class="coin" id="c2">?</div>
+     <div class="cres" id="cres" style="font-family:'JetBrains Mono',monospace;font-size:1.1rem;color:var(--txt2);margin-left:14px;min-width:140px;"></div>
+  </div>
+</header>
+<div class="layout">
+<aside class="panel" id="pleft"><div class="psec"><p class="ptitle">Players</p><div id="pcards"></div></div></aside>
+<main class="center">
+<div class="bwrap">
+  <button class="corner-fbtn" id="cfbtn-0" onclick="triggerFlip(0)">🪙 Flip</button>
+  <button class="corner-fbtn" id="cfbtn-1" onclick="triggerFlip(1)">🪙 Flip</button>
+  <button class="corner-fbtn" id="cfbtn-2" onclick="triggerFlip(2)">🪙 Flip</button>
+  <button class="corner-fbtn" id="cfbtn-3" onclick="triggerFlip(3)">🪙 Flip</button>
+  <div class="board" id="board"></div>
+</div>
+<div class="sbar" id="sbar"><span class="tinf" id="tinf">Click Flip to start!</span></div>
+</main>
+<aside class="panel" id="pright">
+  <div class="psec"><p class="ptitle">Game Log</p><div class="logc" id="log"></div></div>
+  <div class="psec"><p class="ptitle">Legend</p><div class="leg">
+    <div class="li"><span class="ls lk"></span>Kill Zone</div>
+    <div class="li"><span class="ls lo"></span>Revival (All)</div>
+    <div class="li"><span class="ls lc"></span>Color Revival</div>
+    <div class="li"><span class="ls lw"></span>Win Assembly</div>
+    <div class="li"><span class="ls lsf"></span>Safe Zone</div>
+  </div></div>
+</aside>
+</div></div>
+<div class="mov" id="modal">
+  <div class="moc">
+    <h2 id="mtitle"></h2>
+    <div id="mtxt" style="margin-bottom:20px; text-align:left; line-height:1.6;"></div>
+    <button class="mbtn" id="mclose">Close</button>
+  </div>
+</div>
+
+<div id="tutModal" class="mov sh">
+  <div class="moc">
+    <h1 style="color:var(--yellow);margin-bottom:12px;">🐙 OCTOPUS 🐙</h1>
+    <p style="margin-bottom:20px;">Welcome to the deep strategy arena. Select your mode to begin:</p>
+    <div style="display:flex;gap:12px;justify-content:center;">
+       <button class="mbtn" onclick="startGame(2)">2 Players (Diagonal)</button>
+       <button class="mbtn" onclick="startGame(4)">4 Players (Full)</button>
+    </div>
+  </div>
+</div>
+<script>
+// ==== AUDIO ====
+const Sfx={
+  bgm:new Audio('background.mp3'),
+  flip:new Audio('flip.wav'),
+  move:new Audio('move.mp3'),
+  unlock:new Audio('unlock.mp3'),
+  killPawn:new Audio('kill.mpeg'),
+  trap:new Audio('trap.mpeg'),
+  pawnWin:new Audio('pawnwin.mp3'),
+  playerWin:new Audio('win.mp3')
+};
+function playSfx(name){try{Sfx[name].currentTime=0;Sfx[name].play().catch(()=>{})}catch(e){}}
+
+let bgmStarted = false;
+
+
+// ==== CONSTANTS ====
+const P=['green','yellow','blue','red'];
+const PNAMES=['Player 1','Player 2','Player 3','Player 4'];
+const PRI={red:3,blue:2,green:1,yellow:0};
+const UNLOCK={red:4,blue:2,green:1}; // yellow always unlocked
+const HOME={red:[0,0],blue:[0,7],green:[7,0],yellow:[7,7]};
+const HOUSE={red:[[0,0]],blue:[[0,7]],green:[[7,0]],yellow:[[7,7]]};
+const KZ=[[1,1],[6,6]];
+const RO=[[1,6],[6,1]];
+const RC={red:[[2,2]], blue:[[2,5]], green:[[5,2]], yellow:[[5,5]]};
+const ARROWS=[{r:7,c:6,dr:-1,dc:0,ic:'↑'},{r:6,c:0,dr:0,dc:1,ic:'→'},{r:1,c:7,dr:0,dc:-1,ic:'←'},{r:0,c:1,dr:1,dc:0,ic:'↓'}];
+const LEVEL_START=[0,28,48,60];
+
+// ==== PATH GENERATION ====
+function buildPath(startCorner){
+  // Build full 64-cell spiral path from a corner
+  const outer=ringFrom(0,7,startCorner);
+  const inn1=ringFrom(1,6,nearCorner(startCorner,1,6));
+  const inn2=ringFrom(2,5,nearCorner(startCorner,2,5));
+  const fin=ringFrom(3,4,nearCorner(startCorner,3,4));
+  const path=[];
+  outer.forEach(c=>path.push({r:c[0],c:c[1],lv:0}));
+  inn1.forEach(c=>path.push({r:c[0],c:c[1],lv:1}));
+  inn2.forEach(c=>path.push({r:c[0],c:c[1],lv:2}));
+  fin.forEach(c=>path.push({r:c[0],c:c[1],lv:3}));
+  return path;
+}
+
+function nearCorner(corner,mn,mx){
+  // Map outer corner to corresponding corner in inner ring
+  const map={
+    '0,0':[mn,mn],'0,7':[mn,mx],'7,0':[mx,mn],'7,7':[mx,mx]
+  };
+  return map[corner[0]+','+corner[1]];
+}
+
+function ringFrom(mn,mx,start){
+  // Build clockwise ring starting from 'start' corner
+  const ring=buildRing(mn,mx);
+  const si=ring.findIndex(c=>c[0]===start[0]&&c[1]===start[1]);
+  if(si<0)return ring;
+  return [...ring.slice(si),...ring.slice(0,si)];
+}
+
+function buildRing(mn,mx){
+  // Anti-clockwise ring: top-left,left→down,bottom→right,right→up,top→left
+  const r=[];
+  for(let row=mn;row<=mx;row++)r.push([row,mn]); // left edge going down
+  for(let c=mn+1;c<=mx;c++)r.push([mx,c]); // bottom edge going right
+  for(let row=mx-1;row>=mn;row--)r.push([row,mx]); // right edge going up
+  for(let c=mx-1;c>mn;c--)r.push([mn,c]); // top edge going left
+  return r;
+}
+
+// Pre-compute paths
+const PATHS={};
+for(const p of P) PATHS[p]=buildPath(HOME[p]);
+
+// For each pawn color, find its destination index in each player path
+function destIdx(playerColor,pawnColor){
+  const path=PATHS[playerColor];
+  const [dr,dc]=WP[pawnColor];
+  for(let i=0;i<path.length;i++){
+    if(path[i].r===dr&&path[i].c===dc)return i;
+  }
+  return path.length-1;
+}
+
+// ==== SAFE ZONE CHECK ====
+const WP={red:[3,3],blue:[3,4],green:[4,3],yellow:[4,4]};
+const SAFE=new Set();
+function updateSafe(){
+  SAFE.clear();
+  RO.forEach(([r,c])=>SAFE.add(r+','+c));
+  P.forEach(col=>{
+    SAFE.add(WP[col][0]+','+WP[col][1]);
+    HOUSE[col].forEach(([r,c])=>SAFE.add(r+','+c));
+  });
+}
+updateSafe();
+function isSafe(r,c){return SAFE.has(r+','+c)}
+function isKZ(r,c){return KZ.some(([kr,kc])=>kr===r&&kc===c)}
+
+// ==== STATE ====
+let S={players:[],cur:0,coins:[0,0,0],flipped:false,phase:'flip',selPawn:null,valids:[],log:[],processing:false,mode:4,rankings:[]};
+
+function initState(mode=4){
+  S.mode=mode;
+  S.players=[];
+  S.rankings=[];
+  for(let i=0;i<4;i++){
+    const pc=P[i];
+    const pawns=P.map(col=>({
+      color:col,state:col==='yellow'?'alive':'locked',
+      pi:-1,killedLv:-1
+    }));
+    pawns.find(p=>p.color==='yellow').pi=0;
+    S.players.push({color:pc,name:PNAMES[i],elim:false,won:false,pawns,finishedAt:0});
+  }
+  
+  if(mode===2){
+    // Keep diagonal players: index 0 (Green) and 2 (Blue)
+    S.players[1].elim=true; S.players[1].name += ' (Inactive)';
+    S.players[3].elim=true; S.players[3].name += ' (Inactive)';
+  }
+
+  S.cur=mode===2?0:0;
+  S.phase='flip';S.flipped=false;S.coins=[0,0,0];S.selPawn=null;S.valids=[];S.log=[];S.processing=false;S.killEventPending=null;
+}
+
+window.startGame = function(mode){
+  initState(mode);
+  $('tutModal').classList.remove('sh');
+  createBoard();
+  render();
+  if(!bgmStarted){
+    bgmStarted=true;
+    Sfx.bgm.loop=true;
+    Sfx.bgm.volume=0.3;
+    Sfx.bgm.play().catch(()=>{});
+  }
+  addLog(`🎮 Game started in ${mode}P mode!`);
+}
+
+function triggerCelebration(x, y, count=20) {
+  for(let i=0; i<count; i++){
+    const d = document.createElement('div');
+    d.className = 'firework';
+    d.style.left = (x || window.innerWidth/2) + 'px';
+    d.style.top = (y || window.innerHeight/2) + 'px';
+    const color = ['#ff0000','#00ff00','#0000ff','#ffff00','#ff00ff','#00ffff'][Math.floor(Math.random()*6)];
+    d.style.backgroundColor = color;
+    const angle = Math.random() * Math.PI * 2;
+    const vel = 2 + Math.random() * 8;
+    d.style.transform = `translate(${Math.cos(angle)*vel*10}px, ${Math.sin(angle)*vel*10}px)`;
+    document.body.appendChild(d);
+    setTimeout(()=>d.remove(), 1000);
+  }
+}
+
+function pawnPos(pi,pawn){
+  if(pawn.pi<0)return HOME[S.players[pi].color];
+  const path=PATHS[S.players[pi].color];
+  return [path[pawn.pi].r,path[pawn.pi].c];
+}
+
+function pawnLevel(pi,pawn){
+  if(pawn.pi<0)return -1;
+  return PATHS[S.players[pi].color][pawn.pi].lv;
+}
+
+// ==== COINS ====
+function flipCoins(){
+  playSfx('flip');
+  S.coins=[Math.random()<.5?1:0,Math.random()<.5?1:0,Math.random()<.5?1:0];
+  S.flipped=true;
+}
+function coinVal(){return S.coins[0]*4+S.coins[1]*2+S.coins[2]}
+function coinStr(){return S.coins.join('')}
+
+// ==== UNLOCK ====
+function tryUnlock(pi){
+  const v=coinVal(),p=S.players[pi],unlocked=[];
+  for(const col of ['red','blue','green']){
+    if(UNLOCK[col]===v){
+      const pw=p.pawns.find(x=>x.color===col);
+      if(pw&&pw.state==='locked'){
+        unlocked.push(col);
+      }
+    }
+  }
+  return unlocked;
+}
+
+// ==== MOVEMENT ====
+function maxPI(pi,pawn){return destIdx(S.players[pi].color,pawn.color)}
+
+function getStepOptions(pi,pawn){
+  const steps=coinVal();
+  if(steps===0)return[];
+  if(pawn.state==='locked') {
+    if(UNLOCK[pawn.color]!==steps) return [];
+    return [steps];
+  }
+  if(pawn.state!=='alive')return[];
+  const mx=maxPI(pi,pawn);
+  const ni=pawn.pi<0?steps-1:pawn.pi+steps;
+  return ni<=mx?[steps]:[];
+}
+
+function getDests(pi,pawn){
+  const opts=getStepOptions(pi,pawn);
+  const path=PATHS[S.players[pi].color];
+  const p = S.players[pi];
+  const aliveCount = p.pawns.filter(x=>x.state==='alive').length;
+  const deadCount = p.pawns.filter(x=>x.state==='dead').length;
+  // Rule 4: lone pawn restriction to Level 4 (only if others are dead/locked)
+  // If others are already won, we can enter.
+  const isRestricted = (aliveCount === 1 && deadCount > 0 && pawn.state === 'alive');
+
+  return opts.map(s=>{
+    let ni=pawn.pi<0?s-1:pawn.pi+s;
+    if(isRestricted && ni >= 60) {
+       ni = 48 + (ni - 48) % 12;
+    }
+    return{r:path[ni].r,c:path[ni].c,pi:ni,lv:path[ni].lv,steps:s};
+  });
+}
+
+// ==== LANDING EFFECTS ====
+async function processLanding(pi,pawn){
+  const evts=[];
+  const [r,c]=pawnPos(pi,pawn);
+  
+  // Rule 2: Arrow check
+  const arrow = ARROWS.find(a=>a.r===r && a.c===c);
+  if(arrow){
+    const nr = r + arrow.dr, nc = c + arrow.dc;
+    const path = PATHS[S.players[pi].color];
+    const nextIdx = path.findIndex(pt => pt.r === nr && pt.c === nc);
+    if(nextIdx !== -1) {
+       pawn.pi = nextIdx;
+       playSfx('move');
+       renderPawns();
+       await new Promise(res=>setTimeout(res, 250));
+       const followUp = await processLanding(pi, pawn);
+       return [...followUp];
+    }
+  }
+
+  // Kill zone check
+  if(isKZ(r,c)){
+    playSfx('trap');
+    killPawn(pi,pawn);
+    const m = `💀 ${S.players[pi].name}'s ${pawn.color} pawn hit a trap zone!`;
+    evts.push(m);
+    S.killEventPending=m;
+    return evts;
+  }
+
+  // Win cell check
+  const [wr,wc]=WP[pawn.color];
+  if(r===wr&&c===wc){
+    pawn.state='won';
+    triggerCelebration();
+    evts.push(`🏆 ${S.players[pi].name}'s ${pawn.color} pawn assembled!`);
+    if(S.players[pi].pawns.every(p=>p.state==='won')){
+      S.players[pi].won=true;
+      S.players[pi].finishedAt = Date.now();
+      if(!S.rankings.includes(pi)) S.rankings.push(pi);
+      playSfx('playerWin');
+      triggerCelebration(undefined, undefined, 60);
+      evts.push(`🎉 <b>${S.players[pi].name}</b> has finished the game!`);
+    } else {
+      playSfx('pawnWin');
+    }
+    return evts;
+  }
+
+  // Priority kill check (only in non-safe zones)
+  if(!isSafe(r,c)){
+    for(let oi=0;oi<4;oi++){
+      if(oi===pi)continue;
+      for(const op of S.players[oi].pawns){
+        if(op.state!=='alive')continue;
+        const [or2,oc]=pawnPos(oi,op);
+        if(or2!==r||oc!==c)continue;
+        if(PRI[pawn.color]>=PRI[op.color]){
+          playSfx('killPawn');
+          killPawn(oi,op);
+          const m = `⚔️ ${S.players[pi].name}'s ${pawn.color} kills ${S.players[oi].name}'s ${op.color}!`;
+          evts.push(m);
+          S.killEventPending=m;
+        }else{
+          playSfx('killPawn');
+          killPawn(pi,pawn);
+          const m = `💀 ${S.players[pi].name}'s ${pawn.color} killed by ${S.players[oi].name}'s ${op.color}!`;
+          evts.push(m);
+          S.killEventPending=m;
+          return evts;
+        }
+      }
+    }
+  }
+
+  // Global Orange revival check
+  if(RO.some(([rr,rc])=>rr===r&&rc===c)){
+    const rev=reviveAll(pi);
+    if(rev.length)evts.push(`🔥 ${S.players[pi].name} revived ${rev.length} pawn(s)!`);
+  }
+
+  return evts;
+}
+
+function killPawn(pi,pawn){
+  // Sound is now handled by processLanding based on trap or player-kill
+  pawn.killedLv=pawn.pi>=0?PATHS[S.players[pi].color][pawn.pi].lv:0;
+  pawn.state='dead';pawn.pi=-1;
+  checkElim(pi);
+}
+
+function checkElim(pi){
+  const p=S.players[pi];
+  if(!p.elim && p.pawns.every(pw=>pw.state==='dead' || pw.state==='won')){
+    p.elim=true;
+    if(p.pawns.every(pw=>pw.state==='won')) {
+       // already handled in processLanding
+    } else {
+       addLog(`❌ <b>${p.name}</b> has been eliminated (no active pawns)!`);
+    }
+  }
+}
+
+function reviveAll(pi){
+  const rev=[];
+  for(const pw of S.players[pi].pawns){
+    if(pw.state==='dead'){revivePawn(pi,pw);rev.push(pw);}
+  }
+  if(rev.length && S.players[pi].elim) {
+    S.players[pi].elim = false;
+    addLog(`✨ <b>${S.players[pi].name}</b> is back in the game!`);
+  }
+  return rev;
+}
+
+function reviveColor(pi,col){
+  const rev=[];
+  const pw=S.players[pi].pawns.find(p=>p.color===col);
+  if(pw&&pw.state==='dead'){revivePawn(pi,pw);rev.push(pw);}
+  return rev;
+}
+
+function revivePawn(pi,pawn){
+  pawn.state='alive';
+  const lv=pawn.killedLv>=0?pawn.killedLv:0;
+  pawn.pi=LEVEL_START[lv]||0;
+  pawn.killedLv=-1;
+}
+
+// ==== TURN MANAGEMENT ====
+function advanceTurn(){
+  // Re-check elims for current situation
+  for(let i=0;i<4;i++) checkElim(i);
+
+  let n=(S.cur+1)%4,att=0;
+  while((S.players[n].elim||S.players[n].won)&&att<4){n=(n+1)%4;att++;}
+  
+  const active=S.players.filter(p=>!p.elim&&!p.won);
+  if(active.length<=1){
+    S.processing=false;
+    const finalRank = [...S.players];
+    finalRank.sort((a,b)=>{
+      const aW = a.pawns.filter(x=>x.state==='won').length;
+      const bW = b.pawns.filter(x=>x.state==='won').length;
+      if(aW !== bW) return bW - aW;
+      if(a.won && b.won) return a.finishedAt - b.finishedAt;
+      return 0;
+    });
+    
+    let res = "<ol style='margin-left:20px;'>";
+    finalRank.forEach((p, idx)=>{
+      res += `<li><b>${p.name}</b>: ${p.pawns.filter(x=>x.state==='won').length} pawns arrived</li>`;
+    });
+    res += "</ol>";
+    
+    showModal('🏆 Final Rankings 🏆', res);
+    S.phase='done';
+    render();
+    return;
+  }
+  S.cur=n;S.phase='flip';S.flipped=false;S.selPawn=null;S.valids=[];
+  S.processing=false;
+  render();
+}
+
+// ==== UI ELEMENTS ====
+const $=id=>document.getElementById(id);
+const boardEl=$('board'),logEl=$('log'),tinfEl=$('tinf');
+const cells=[];
+
+function createBoard(){
+  boardEl.innerHTML='';cells.length=0;
+  for(let r=0;r<8;r++){
+    const row=[];
+    for(let c=0;c<8;c++){
+      const d=document.createElement('div');d.className='cell';d.dataset.r=r;d.dataset.c=c;
+      const co=document.createElement('span');co.className='co';co.textContent=r+','+c;d.appendChild(co);
+      applyZone(d,r,c);
+      d.addEventListener('click',()=>onCell(r,c));
+      boardEl.appendChild(d);row.push(d);
+    }
+    cells.push(row);
+  }
+}
+
+function applyZone(el,r,c){
+  // Add path markers (except on houses/win cells/special zones)
+  const isCorner=(r===0&&c===0)||(r===0&&c===7)||(r===7&&c===0)||(r===7&&c===7);
+  const isKZ=KZ.some(([kr,kc])=>kr===r&&kc===c);
+  const isRO=RO.some(([rr,rc])=>rr===r&&rc===c);
+  const isCR=P.some(col=>RC[col].some(([cr,cc])=>cr===r&&cc===c));
+  const isArrow=ARROWS.some(a=>a.r===r && a.c===c);
+  const isWin=P.some(col=>WP[col][0]===r&&WP[col][1]===c);
+  const isHouse=P.some(col=>HOUSE[col].some(([hr,hc])=>hr===r&&hc===c));
+  
+  if(!isHouse && !isWin && !isKZ && !isRO && !isArrow && !isCR && !isCorner) {
+    // Only certain path cells have the marker rings in the reference
+    // The reference image has rings everywhere except the very outer boundary non-corners in some spots
+    // Actually, looking at the image, most empty grey cells have the purple ring.
+    el.classList.add('path-marker');
+  }
+
+  // Corner Houses (Shield Icon)
+  if(isCorner){
+    const pnum = (r===7&&c===0) ? 1 : (r===7&&c===7) ? 2 : (r===0&&c===7) ? 3 : 4;
+    el.classList.add('house-corner');
+    el.innerHTML+=`<svg viewBox="0 0 24 24">
+      <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+      <text x="12" y="15.5" text-anchor="middle" font-size="11" font-weight="900" font-family="sans-serif" fill="#fff">${pnum}</text>
+    </svg>`;
+    return;
+  }
+
+  // Kill Zones (Lightning Icon)
+  if(isKZ){
+    el.classList.add('kz','icon-bg');
+    el.innerHTML+=`<svg viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`;
+    return;
+  }
+  
+  // Orange Revival (Sparkle Icon)
+  if(isRO){
+    el.classList.add('ro','icon-bg');
+    el.innerHTML+=`<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M19 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/></svg>`;
+    return;
+  }
+  
+  // Color Revival (Sparkle Icon)
+  for(const col of P){
+    for(const [cr, cc] of RC[col]) {
+      if(cr===r&&cc===c){
+        el.classList.add('cr-'+col,'icon-bg');
+        el.innerHTML+=`<svg viewBox="0 0 24 24"><path d="M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/><path d="M19 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/></svg>`;
+        return;
+      }
+    }
+  }
+
+  // Arrow Tiles (Simple Sign)
+  const arrow = ARROWS.find(a=>a.r===r && a.c===c);
+  if(arrow){
+    el.innerHTML+=`<svg viewBox="0 0 24 24" style="stroke:#818cf8; stroke-width:3; fill:none; width:34px; height:34px; opacity:0.6;"><path d="M12 5v14M5 12l7 7 7-7"/></svg>`;
+    const rot = arrow.ic==='↑'?'180deg':arrow.ic==='↓'?'0deg':arrow.ic==='←'?'90deg':'270deg';
+    el.querySelector('svg').style.transform = `rotate(${rot})`;
+    return;
+  }
+  
+  // Win Assembly (Crown Icon)
+  for(const col of P){
+    const[wr,wc]=WP[col];
+    if(wr===r&&wc===c){
+      el.classList.add('w'+col);
+      el.innerHTML+=`<svg viewBox="0 0 24 24"><path d="M2 4l3 12h14l3-12-6 7-4-11-4 11z"/><line x1="5" y1="20" x2="19" y2="20"/></svg>`;
+      return;
+    }
+  }
+}
+
+function render(){
+  renderPawns();renderCards();renderCoins();highlightValid();
+  const cp=S.players[S.cur];
+
+  for(let i=0;i<4;i++){
+    const b = $('cfbtn-'+i);
+    if(b) {
+      if(i===S.cur && S.phase==='flip') {
+        b.classList.add('act');
+        b.disabled = false;
+      } else {
+        b.classList.remove('act');
+      }
+    }
+  }
+  
+  // Apply glowing border to the current player's house
+  document.querySelectorAll('.active-house').forEach(e=>e.classList.remove('active-house'));
+  if(S.phase!=='done' && cp){
+    const hc=HOME[cp.color];
+    cells[hc[0]][hc[1]].classList.add('active-house');
+  }
+
+  if(S.phase==='flip')tinfEl.textContent=`${cp.name}'s turn — Flip!`;
+  else if(S.phase==='select-pawn')tinfEl.textContent=`${cp.name} — pick a pawn (${coinVal()} steps)`;
+  else if(S.phase==='select-dest')tinfEl.textContent=`${cp.name} — pick destination`;
+  else if(S.phase==='animating')tinfEl.textContent=`Moving...`;
+}
+
+function renderPawns(){
+  document.querySelectorAll('.pw').forEach(e=>e.remove());
+  const groups={};
+  for(let pi=0;pi<4;pi++){
+    for(let j=0;j<4;j++){
+      const pw=S.players[pi].pawns[j];
+      const[r,c]=pawnPos(pi,pw);
+      const k=r+','+c;
+      if(!groups[k])groups[k]=[];
+      groups[k].push({pi,j,pw,r,c});
+    }
+  }
+  for(const k of Object.keys(groups)){
+    const list=groups[k];
+    const[r,c]=k.split(',').map(Number);
+    const cell=cells[r][c];
+    list.forEach((item,idx)=>{
+      const{pi,j,pw}=item;
+      const el=document.createElement('div');
+      el.className='pw p'+pw.color[0];
+      el.dataset.s=Math.min(idx,3);
+      
+      const svgs = {
+        r: '<svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3c0 1.31.84 2.41 2 2.82V10l-4.5 4L5 22h4l1.5-6h3l1.5 6h4l-1.5-8-4.5-4V7.82C14.16 7.41 15 6.31 15 5a3 3 0 0 0-3-3z"/></svg>',
+        b: '<svg viewBox="0 0 24 24"><path d="M12 22l-8-6 2-6s4 1 6-3c2 4 6 3 6 3l2 6-8 6z"/></svg>',
+        g: '<svg viewBox="0 0 24 24"><path d="M4 18c2 4 6 0 6-4 0-5 6-3 6-8s-4-4-4 0 4 8 8 4"/></svg>',
+        y: '<svg viewBox="0 0 24 24"><path d="M12 22C6 22 2 18 2 12S6 2 12 2s10 4 10 10-4 10-10 10zm-4-9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zm8 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg>'
+      };
+      
+      el.innerHTML = `${svgs[pw.color[0]]}<span class="pw-num">${pi+1}</span>`;
+      el.title=`${S.players[pi].name}'s ${pw.color} pawn`;
+      if(pw.state==='dead'||pw.state==='locked')el.classList.add('ghost');
+      
+      const isUnlockable = pw.state==='locked' && coinVal()===UNLOCK[pw.color];
+      const isSelectable = S.phase==='select-pawn' && pi===S.cur && (pw.state==='alive' || isUnlockable) && getDests(pi,pw).length>0;
+      if(isSelectable) el.classList.add('can');
+      
+      if(S.selPawn&&S.selPawn.pi===pi&&S.selPawn.j===j)el.classList.add('sel');
+      el.addEventListener('click',e=>{e.stopPropagation();onPawn(pi,j)});
+      cell.appendChild(el);
+    });
+  }
+}
+
+function renderCards(){
+  const div=$('pcards');div.innerHTML='';
+  for(let i=0;i<4;i++){
+    const p=S.players[i];
+    const card=document.createElement('div');card.className='pc';
+    if(i===S.cur)card.classList.add('act');
+    if(p.elim||p.won)card.classList.add('elim');
+    card.style.setProperty('--pc','rgba(255,255,255,0.7)');
+    card.style.setProperty('--pg','rgba(255,255,255,0.1)');
+    let h=`<div class="pch"><span class="pd"></span><span class="pn">${p.name}${p.elim?' ❌':''}${p.won?' 🏆':''}</span></div><div class="pps">`;
+    for(const pw of p.pawns){
+      const cls=pw.state==='alive'?'al':pw.state==='won'?'wo':pw.state==='dead'?'de':'lo';
+      const sym=pw.state==='alive'?'✓':pw.state==='won'?'★':pw.state==='dead'?'✗':'🔒';
+      h+=`<span class="ps ${cls}">${pw.color[0].toUpperCase()}:${sym}</span>`;
+    }
+    h+='</div>';
+    card.innerHTML=h;div.appendChild(card);
+  }
+}
+
+function renderCoins(){
+  const cresEl=$('cres');
+  const coinEls=[$('c0'),$('c1'),$('c2')];
+  if(cresEl && coinEls[0]) {
+    for(let i=0;i<3;i++){
+      coinEls[i].className='coin';
+      if(S.flipped){coinEls[i].classList.add('v'+S.coins[i]);coinEls[i].textContent=S.coins[i];}
+      else coinEls[i].textContent='?';
+    }
+    cresEl.textContent=S.flipped?`${coinVal()} steps`:'';
+  }
+}
+
+function highlightValid(){
+  document.querySelectorAll('.cell.vt').forEach(e=>e.classList.remove('vt'));
+  for(const d of S.valids)cells[d.r][d.c].classList.add('vt');
+}
+
+function addLog(msg){
+  S.log.unshift(msg);if(S.log.length>40)S.log.pop();
+  const e=document.createElement('div');e.className='le';e.innerHTML=msg;
+  logEl.insertBefore(e,logEl.firstChild);
+}
+
+function showModal(t,txt){
+  $('mtitle').innerHTML=t;
+  $('mtxt').innerHTML=txt;
+  $('modal').classList.add('sh');
+}
+$('mclose').addEventListener('click',()=>$('modal').classList.remove('sh'));
+
+// Remove old tutStart listener from previous version
+// startGame is now called via button onclick
+
+// ==== EVENT HANDLERS ====
+window.triggerFlip = function(pi) {
+  if(S.phase!=='flip'||S.processing||pi!==S.cur)return;
+  S.processing=true;
+  
+  const pBtn = document.getElementById('cfbtn-'+pi);
+  if(pBtn) pBtn.disabled = true;
+  
+  const coinEls = [$('c0'),$('c1'),$('c2')];
+  coinEls.forEach(e=>{ if(e){ e.classList.add('flip');setTimeout(()=>e.classList.remove('flip'),500); }});
+  
+  setTimeout(()=>{
+    flipCoins();
+    const v=coinVal(),ps=coinStr();
+    addLog(`<b style="color:var(--${S.players[pi].color})">${S.players[pi].name}</b> flipped ${ps} = ${v} steps`);
+    const ul=tryUnlock(pi);
+    for(const c of ul)addLog(`⚡ ${c} pawn can be unlocked this turn!`);
+    const alive=S.players[pi].pawns.filter(p=>p.state==='alive' || (p.state==='locked' && UNLOCK[p.color]===v));
+    let movable=alive.filter(p=>{ try{ return getDests(pi,p).length>0 }catch(e){return false} });
+    
+    if(v===0||!movable.length){
+      addLog('⏭ No valid moves, skipping.');
+      S.phase='done';
+      render();
+      setTimeout(()=>advanceTurn(),800);
+    }else if(movable.length === 1) {
+      S.phase='select-pawn';
+      S.processing=false;
+      const pToMove = movable[0];
+      const j = S.players[pi].pawns.indexOf(pToMove);
+      onPawn(pi, j); // Selects the sole movable pawn!
+      
+      if(S.phase === 'select-dest' && S.valids.length === 1) {
+        setTimeout(() => onCell(S.valids[0].r, S.valids[0].c), 150);
+      } else {
+        render(); 
+      }
+    }else{
+      S.phase='select-pawn';
+      S.processing=false;
+      render();
+    }
+  },550);
+};
+
+function onPawn(pi,j){
+  if(S.phase!=='select-pawn'&&S.phase!=='select-dest')return;
+  if(pi!==S.cur)return;
+  const pw=S.players[pi].pawns[j];
+  if(pw.state!=='alive' && !(pw.state==='locked' && coinVal()===UNLOCK[pw.color]))return;
+  const dests=getDests(pi,pw);
+  if(!dests.length)return;
+  S.selPawn={pi,j};S.valids=dests;S.phase='select-dest';render();
+}
+
+async function onCell(r,c){
+  if(S.phase === 'select-pawn' && !S.processing) {
+    const cp = S.players[S.cur];
+    const h = HOME[cp.color]; 
+    if(r===h[0] && c===h[1]) {
+       let toSpawn = cp.pawns.find(pw => (pw.state==='locked' && coinVal()===UNLOCK[pw.color]) || (pw.state==='alive' && pw.pi < 0));
+       if(toSpawn) {
+          const j = cp.pawns.indexOf(toSpawn);
+          onPawn(S.cur, j);
+          if(S.phase === 'select-dest' && S.valids.length === 1) {
+             onCell(S.valids[0].r, S.valids[0].c);
+          }
+       }
+       return;
+    }
+  }
+
+  if(S.phase!=='select-dest'||!S.selPawn||S.processing)return;
+  const d=S.valids.find(v=>v.r===r&&v.c===c);
+  if(!d)return;
+  S.processing=true;
+  S.phase='animating';
+  S.valids=[];
+  render();
+
+  const{pi,j}=S.selPawn;
+  const pw=S.players[pi].pawns[j];
+  
+  if(pw.state === 'locked'){
+    pw.state = 'alive';
+    playSfx('unlock');
+    addLog(`🔓 ${S.players[pi].name} unleashed their ${pw.color} pawn!`);
+  }
+
+  const startPi = pw.pi<0 ? -1 : pw.pi;
+  const endPi = d.pi;
+
+  // Step-by-step animation block
+  for(let curr=startPi+1; curr<=endPi; curr++){
+    pw.pi = curr;
+    playSfx('move');
+    renderPawns();
+    await new Promise(res=>setTimeout(res, 220));
+  }
+
+  addLog(`<b>${S.players[pi].name}</b> moved ${pw.color} → (${r},${c})`);
+  const evts=await processLanding(pi,pw);
+  evts.forEach(e=>addLog(e));
+  S.selPawn=null;S.phase='done';render();
+  // Check eliminations
+  for(let i=0;i<4;i++){if(!S.players[i].elim)checkElim(i)}
+
+  if(S.killEventPending){
+    showModal('Pawn Killed!', S.killEventPending);
+    S.killEventPending = null;
+    setTimeout(()=>{
+      $('modal').classList.remove('sh');
+      advanceTurn();
+    }, 5000);
+  } else {
+    setTimeout(()=>advanceTurn(),1000);
+  }
+}
+
+// ==== INIT ====
+initState();createBoard();render();
+addLog('🎮 Game started! Yellow pawns unlocked.');
+addLog('Flip coins — 100=Red, 010=Blue, 001=Green');
+</script>
+</body>
+</html>

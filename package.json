@@ -1,0 +1,14 @@
+{
+  "name": "board-battles",
+  "version": "1.0.0",
+  "description": "Strategic Board Game",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-packager . BoardBattles --platform=win32 --arch=x64 --out=dist --overwrite"
+  },
+  "devDependencies": {
+    "electron": "^29.0.0",
+    "electron-packager": "^17.1.2"
+  }
+}
